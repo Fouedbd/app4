@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TextAnalyzer – Analyse Linguistique</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@400;500;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#0d0015;--card:#1a003099;--border:#7c3aed44;--border2:#6d28d955;
+  --violet:#7c3aed;--vlt:#a78bfa;--pink:#f472b6;--green:#34d399;
+  --text:#e0d0ff;--dim:#9d7fd4;--orb:'Orbitron',sans-serif;--raj:'Rajdhani',sans-serif;}
+body{background:var(--bg);font-family:var(--raj);color:var(--text);min-height:100vh;
+  background-image:radial-gradient(ellipse at 20% 20%,#2d006644,transparent 60%),
+  radial-gradient(ellipse at 80% 80%,#1a004488,transparent 60%);
+  padding:30px 16px;}
+.app{max-width:600px;margin:0 auto;}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;}
+h1{font-family:var(--orb);font-size:18px;color:var(--vlt);letter-spacing:4px;text-shadow:0 0 30px var(--violet);}
+.clear-btn{background:transparent;border:1px solid var(--pink)44;border-radius:8px;
+  color:var(--pink);font-family:var(--raj);font-size:12px;padding:7px 16px;cursor:pointer;transition:all .2s;}
+.clear-btn:hover{background:var(--pink)22;border-color:var(--pink);}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:18px;margin-bottom:14px;backdrop-filter:blur(10px);}
+.card-title{font-size:10px;color:var(--violet);letter-spacing:2px;margin-bottom:10px;}
+textarea{width:100%;background:transparent;border:none;color:var(--text);
+  font-family:var(--raj);font-size:15px;resize:vertical;min-height:130px;
+  outline:none;line-height:1.6;}
+textarea::placeholder{color:#6d28d966;}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+@media(max-width:480px){.stats-grid{grid-template-columns:1fr 1fr;}}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center;}
+.stat .lbl{font-size:9px;color:var(--violet);letter-spacing:2px;margin-bottom:6px;}
+.stat .val{font-family:var(--orb);font-size:22px;font-weight:700;color:var(--vlt);transition:all .3s;}
+.stat .val.animated{animation:pop .3s ease;}
+@keyframes pop{0%{transform:scale(1);}50%{transform:scale(1.2);}100%{transform:scale(1);}}
+.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:480px){.bottom-grid{grid-template-columns:1fr;}}
+.freq-item{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.freq-word{font-size:13px;color:var(--vlt);min-width:80px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.freq-bar-wrap{flex:1;height:5px;background:#1a002088;border-radius:3px;}
+.freq-bar{height:5px;background:linear-gradient(90deg,var(--violet),var(--pink));border-radius:3px;transition:width .4s;}
+.freq-count{font-size:11px;color:var(--violet);min-width:20px;text-align:right;}
+.complex-score{font-family:var(--orb);font-size:36px;color:var(--vlt);margin-bottom:2px;}
+.complex-max{font-size:11px;color:#6d28d9;margin-bottom:10px;}
+.complex-bar-wrap{height:6px;background:#1a002088;border-radius:3px;margin-bottom:8px;}
+.complex-bar{height:6px;border-radius:3px;transition:width .5s,background .5s;}
+.complex-lbl{font-size:12px;font-weight:700;letter-spacing:2px;}
+.empty-note{color:#6d28d966;font-size:12px;text-align:center;padding:10px;}
+footer{text-align:center;color:#6d28d944;font-size:10px;letter-spacing:2px;margin-top:20px;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>📊 TEXTANALYZER</h1>
+    <button class="clear-btn" onclick="clearText()">✕ Effacer</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📝 ZONE DE TEXTE</div>
+    <textarea id="textArea" placeholder="Collez ou saisissez votre texte ici pour l'analyser instantanément..." oninput="analyze()"></textarea>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat"><div class="lbl">MOTS</div><div class="val" id="sWords">0</div></div>
+    <div class="stat"><div class="lbl">PHRASES</div><div class="val" id="sSentences">0</div></div>
+    <div class="stat"><div class="lbl">CARACTÈRES</div><div class="val" id="sChars">0</div></div>
+    <div class="stat"><div class="lbl">PARAGRAPHES</div><div class="val" id="sParas">0</div></div>
+    <div class="stat"><div class="lbl">MOTS/PHRASE</div><div class="val" id="sAvg">0</div></div>
+    <div class="stat"><div class="lbl">UNIQUES</div><div class="val" id="sUniq">0</div></div>
+  </div>
+
+  <div class="bottom-grid">
+    <div class="card">
+      <div class="card-title">🏆 MOTS LES PLUS FRÉQUENTS</div>
+      <div id="freqList"><div class="empty-note">Saisissez du texte</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🧮 COMPLEXITÉ</div>
+      <div class="complex-score" id="cScore">0</div>
+      <div class="complex-max">/ 100</div>
+      <div class="complex-bar-wrap"><div class="complex-bar" id="cBar" style="width:0%"></div></div>
+      <div class="complex-lbl" id="cLbl" style="color:#6d28d9;">—</div>
+    </div>
+  </div>
+
+  <footer>FOUED MONCEF BOUDABRA • 1SI</footer>
+</div>
+
+<script>
+const STOPWORDS = new Set(['le','la','les','de','du','des','un','une','et','en','au','aux','à','je','tu','il','elle','nous','vous','ils','elles','ce','se','on','que','qui','pour','par','sur','dans','avec','est','sont','a','ont','était','être','avoir','mais','ou','donc','or','ni','car','si','quand','comme','plus','bien','très','tout','même','aussi','après','avant','cette','ces','mon','ma','mes','son','sa','ses','notre','votre','leur','leurs','y','en','ne','pas','plus','jamais','rien','tout','très','peu','trop','assez']);
+
+function tokenize(text){
+  return text.toLowerCase().replace(/[^a-zàâçéèêëîïôùûüœæ\s]/g,'').split(/\s+/).filter(w=>w.length>1);
+}
+
+function animate(id){
+  const el=document.getElementById(id);
+  el.classList.remove('animated');
+  void el.offsetWidth;
+  el.classList.add('animated');
+}
+
+function analyze(){
+  const text=document.getElementById('textArea').value;
+  if(!text.trim()){resetStats();return;}
+
+  const words=tokenize(text);
+  const sentences=text.split(/[.!?]+/).map(s=>s.trim()).filter(s=>s.length>2);
+  const chars=text.replace(/\s/g,'').length;
+  const paras=text.split(/\n+/).filter(p=>p.trim().length>0).length;
+  const avg=sentences.length>0?(words.length/sentences.length).toFixed(1):0;
+  const unique=new Set(words).size;
+
+  set('sWords',words.length);
+  set('sSentences',sentences.length);
+  set('sChars',chars);
+  set('sParas',paras||1);
+  set('sAvg',avg);
+  set('sUniq',unique);
+
+  // Freq
+  const freq={};
+  words.forEach(w=>{if(!STOPWORDS.has(w)&&w.length>2) freq[w]=(freq[w]||0)+1;});
+  const sorted=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const maxF=sorted[0]?sorted[0][1]:1;
+  const freqEl=document.getElementById('freqList');
+  if(!sorted.length){freqEl.innerHTML='<div class="empty-note">Aucun mot significatif</div>';}
+  else{
+    freqEl.innerHTML=sorted.map(([w,c])=>`
+      <div class="freq-item">
+        <span class="freq-word">${w}</span>
+        <div class="freq-bar-wrap"><div class="freq-bar" style="width:${(c/maxF)*100}%"></div></div>
+        <span class="freq-count">${c}</span>
+      </div>`).join('');
+  }
+
+  // Complexity (0-100)
+  const avgWordLen=words.length>0?words.join('').length/words.length:0;
+  const avgSentLen=parseFloat(avg)||0;
+  const diversity=words.length>0?unique/words.length:0;
+  let score=Math.min(100,Math.round((avgWordLen*8)+(avgSentLen*2)+(diversity*30)));
+
+  document.getElementById('cScore').textContent=score;
+  const bar=document.getElementById('cBar');
+  const lbl=document.getElementById('cLbl');
+  bar.style.width=score+'%';
+  if(score>=70){bar.style.background='linear-gradient(90deg,#7c3aed,#f472b6)';lbl.style.color='#f472b6';lbl.textContent='COMPLEXE';}
+  else if(score>=40){bar.style.background='linear-gradient(90deg,#7c3aed,#a78bfa)';lbl.style.color='#a78bfa';lbl.textContent='MODÉRÉ';}
+  else{bar.style.background='linear-gradient(90deg,#34d399,#60a5fa)';lbl.style.color='#34d399';lbl.textContent='SIMPLE';}
+}
+
+function set(id,val){
+  const el=document.getElementById(id);
+  if(el.textContent!==String(val)){el.textContent=val;animate(id);}
+}
+
+function resetStats(){
+  ['sWords','sSentences','sChars','sParas','sAvg','sUniq'].forEach(id=>document.getElementById(id).textContent='0');
+  document.getElementById('freqList').innerHTML='<div class="empty-note">Saisissez du texte</div>';
+  document.getElementById('cScore').textContent='0';
+  document.getElementById('cBar').style.width='0%';
+  document.getElementById('cLbl').textContent='—';
+}
+
+function clearText(){
+  document.getElementById('textArea').value='';
+  resetStats();
+}
+</script>
+</body>
+</html>
